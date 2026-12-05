@@ -1,0 +1,16 @@
+order_id,customer_id,ordered_at,order_status,sales_channel,payment_method,gross_amount,discount_amount,product_cost
+1001,1,2025-01-03 10:15:00,completed,web,card,120.00,10.00,62.00
+1002,2,2025-01-05 14:30:00,completed,mobile,card,80.00,0.00,43.00
+1003,1,2025-01-10 09:20:00,completed,web,paypal,200.00,20.00,105.00
+1004,3,2025-01-12 17:45:00,cancelled,web,card,60.00,0.00,30.00
+1005,4,2025-01-15 12:00:00,completed,mobile,card,150.00,15.00,78.00
+1006,5,2025-01-20 15:10:00,completed,web,paypal,95.00,5.00,48.00
+1007,2,2025-02-02 08:35:00,completed,mobile,card,175.00,25.00,92.00
+1008,6,2025-02-03 11:25:00,completed,web,card,220.00,20.00,115.00
+1009,7,2025-02-10 13:40:00,pending,web,card,70.00,0.00,36.00
+1010,8,2025-02-16 16:05:00,completed,mobile,paypal,300.00,30.00,160.00
+1011,3,2025-02-18 10:50:00,completed,web,card,110.00,10.00,57.00
+1012,1,2025-02-20 09:30:00,refunded,mobile,card,130.00,0.00,68.00
+1013,4,2025-02-23 14:15:00,completed,web,paypal,190.00,15.00,98.00
+1014,6,2025-03-01 10:00:00,completed,mobile,card,250.00,25.00,130.00
+1015,5,2025-03-05 18:20:00,completed,web,card,140.00,10.00,72.00

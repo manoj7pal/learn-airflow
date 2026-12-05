@@ -1,0 +1,9 @@
+customer_id,customer_name,email,created_at,country,customer_tier,acquisition_channel
+1,Ada Lovelace,ada@example.com,2025-01-02 09:00:00,US,premium,organic
+2,Grace Hopper,grace@example.com,2025-01-04 10:30:00,US,premium,partner
+3,Alan Turing,alan@example.com,2025-01-06 13:15:00,UK,standard,paid_search
+4,Katherine Johnson,katherine@example.com,2025-01-09 08:45:00,US,standard,organic
+5,Edsger Dijkstra,edsger@example.com,2025-01-12 16:20:00,NL,standard,paid_search
+6,Margaret Hamilton,margaret@example.com,2025-02-01 11:10:00,US,premium,partner
+7,Barbara Liskov,barbara@example.com,2025-02-08 14:05:00,US,standard,organic
+8,Donald Knuth,donald@example.com,2025-02-15 12:00:00,US,premium,paid_search

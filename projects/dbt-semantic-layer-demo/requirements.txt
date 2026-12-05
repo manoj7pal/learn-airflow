@@ -1,0 +1,2 @@
+# MetricFlow plus the DuckDB adapter. Keep these on compatible release lines.
+dbt-metricflow[dbt-duckdb]>=0.16,<1.0

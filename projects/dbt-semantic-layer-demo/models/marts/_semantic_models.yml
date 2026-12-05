@@ -1,0 +1,280 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: One row per customer.
+    semantic_model:
+      enabled: true
+      name: customers
+      group: commerce
+    agg_time_dimension: customer_created_at
+    columns:
+      - name: customer_id
+        description: Stable customer identifier.
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: customer
+          type: primary
+      - name: created_at
+        description: Timestamp when the customer signed up.
+        granularity: day
+        dimension:
+          name: customer_created_at
+          type: time
+      - name: country
+        dimension:
+          type: categorical
+      - name: customer_tier
+        dimension:
+          type: categorical
+      - name: acquisition_channel
+        dimension:
+          type: categorical
+    metrics:
+      - name: customers
+        label: Customers
+        description: Count of registered customers.
+        type: simple
+        agg: count
+        expr: "1"
+
+  - name: fct_orders
+    description: One row per order, including recognized revenue and cost fields.
+    semantic_model:
+      enabled: true
+      name: orders
+      group: commerce
+    agg_time_dimension: ordered_at
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: order
+          type: primary
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+        entity:
+          name: customer
+          type: foreign
+      - name: ordered_at
+        granularity: day
+        dimension:
+          type: time
+      - name: order_status
+        dimension:
+          type: categorical
+      - name: sales_channel
+        dimension:
+          type: categorical
+      - name: payment_method
+        dimension:
+          type: categorical
+    metrics:
+      - name: orders
+        label: All Orders
+        description: Count of every submitted order, regardless of status.
+        type: simple
+        agg: count
+        expr: "1"
+      - name: completed_orders
+        label: Completed Orders
+        description: Number of completed orders.
+        type: simple
+        agg: count
+        expr: "1"
+        filter: "{{ Dimension('order__order_status') }} = 'completed'"
+        fill_nulls_with: 0
+      - name: gross_revenue
+        label: Gross Revenue
+        description: Gross merchandise value from completed orders.
+        type: simple
+        agg: sum
+        expr: recognized_gross_amount
+        fill_nulls_with: 0
+      - name: total_discount
+        label: Discounts
+        description: Discounts on completed orders.
+        type: simple
+        agg: sum
+        expr: recognized_discount_amount
+        fill_nulls_with: 0
+      - name: net_revenue
+        label: Net Revenue
+        description: Gross revenue less discounts for completed orders.
+        type: simple
+        agg: sum
+        expr: recognized_net_amount
+        fill_nulls_with: 0
+      - name: total_product_cost
+        label: Product Cost
+        description: Product cost associated with completed orders.
+        type: simple
+        agg: sum
+        expr: recognized_product_cost
+        fill_nulls_with: 0
+      - name: ordering_customers
+        label: Ordering Customers
+        description: Distinct customers who submitted an order.
+        type: simple
+        agg: count_distinct
+        expr: customer_id
+
+  - name: fct_events
+    description: One row per product analytics event.
+    semantic_model:
+      enabled: true
+      name: events
+      group: product
+    agg_time_dimension: occurred_at
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: event
+          type: primary
+      - name: customer_id
+        entity:
+          name: customer
+          type: foreign
+      - name: occurred_at
+        granularity: day
+        dimension:
+          type: time
+      - name: event_name
+        dimension:
+          type: categorical
+      - name: device_type
+        dimension:
+          type: categorical
+      - name: traffic_source
+        dimension:
+          type: categorical
+    metrics:
+      - name: events
+        label: Events
+        description: Count of all tracked events.
+        type: simple
+        agg: count
+        expr: "1"
+
+  - name: fct_completed_orders
+    description: One row per completed order, used for count and conversion metrics.
+    semantic_model:
+      enabled: true
+      name: completed_order_events
+      group: commerce
+    agg_time_dimension: ordered_at
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: completed_order
+          type: primary
+      - name: customer_id
+        entity:
+          name: customer
+          type: foreign
+      - name: ordered_at
+        granularity: day
+        dimension:
+          type: time
+      - name: sales_channel
+        dimension:
+          type: categorical
+      - name: payment_method
+        dimension:
+          type: categorical
+    metrics:
+      - name: completed_order_events
+        label: Completed Order Events
+        description: Event-shaped count used by conversion metrics.
+        type: simple
+        agg: count
+        expr: "1"
+
+  - name: fct_sessions
+    description: One row per session-start event.
+    semantic_model:
+      enabled: true
+      name: session_events
+      group: product
+    agg_time_dimension: occurred_at
+    columns:
+      - name: session_id
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: session
+          type: primary
+      - name: customer_id
+        entity:
+          name: customer
+          type: foreign
+      - name: occurred_at
+        granularity: day
+        dimension:
+          type: time
+      - name: device_type
+        dimension:
+          type: categorical
+      - name: traffic_source
+        dimension:
+          type: categorical
+    metrics:
+      - name: sessions
+        label: Sessions
+        description: Count of session-start events.
+        type: simple
+        agg: count
+        expr: "1"
+
+  - name: fct_purchases
+    description: One row per purchase event.
+    semantic_model:
+      enabled: true
+      name: purchase_events
+      group: product
+    agg_time_dimension: occurred_at
+    columns:
+      - name: purchase_event_id
+        data_tests:
+          - not_null
+          - unique
+        entity:
+          name: purchase_event
+          type: primary
+      - name: customer_id
+        entity:
+          name: customer
+          type: foreign
+      - name: occurred_at
+        granularity: day
+        dimension:
+          type: time
+      - name: device_type
+        dimension:
+          type: categorical
+      - name: traffic_source
+        dimension:
+          type: categorical
+    metrics:
+      - name: purchases
+        label: Purchases
+        description: Count of purchase events.
+        type: simple
+        agg: count
+        expr: "1"
