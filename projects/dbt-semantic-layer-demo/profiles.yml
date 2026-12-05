@@ -1,0 +1,8 @@
+dbt_semantic_layer_demo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: semantic_layer_demo.duckdb
+      schema: analytics
+      threads: 4

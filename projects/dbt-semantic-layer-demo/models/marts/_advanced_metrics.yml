@@ -1,0 +1,99 @@
+version: 2
+
+# Advanced metrics are kept separate so learners can first understand the
+# semantic models and simple metrics in _semantic_models.yml.
+metrics:
+  - name: average_order_value
+    label: Average Order Value
+    description: Net revenue divided by completed orders.
+    type: ratio
+    numerator: net_revenue
+    denominator: completed_orders
+
+  - name: discount_rate
+    label: Discount Rate
+    description: Discounts as a share of gross revenue.
+    type: ratio
+    numerator: total_discount
+    denominator: gross_revenue
+
+  - name: mobile_revenue_share
+    label: Mobile Revenue Share
+    description: Share of net revenue generated through the mobile channel.
+    type: ratio
+    numerator:
+      name: net_revenue
+      filter: "{{ Dimension('order__sales_channel') }} = 'mobile'"
+    denominator: net_revenue
+
+  - name: gross_profit
+    label: Gross Profit
+    description: Net revenue less product cost.
+    type: derived
+    expr: net_revenue - total_product_cost
+    input_metrics:
+      - name: net_revenue
+      - name: total_product_cost
+
+  - name: gross_margin
+    label: Gross Margin
+    description: Gross profit divided by net revenue.
+    type: ratio
+    numerator: gross_profit
+    denominator: net_revenue
+
+  - name: orders_per_registered_customer
+    label: Orders per Registered Customer
+    description: Cross-model ratio of completed orders to registered customers.
+    type: ratio
+    numerator: completed_orders
+    denominator: customers
+
+  - name: rolling_7_day_revenue
+    label: Rolling 7-Day Revenue
+    description: Net revenue accumulated over the current day and six prior days.
+    type: cumulative
+    input_metric:
+      name: net_revenue
+    window: 7 days
+    period_agg: last
+
+  - name: month_to_date_revenue
+    label: Month-to-Date Revenue
+    description: Net revenue accumulated from the beginning of each month.
+    type: cumulative
+    input_metric:
+      name: net_revenue
+    grain_to_date: month
+    period_agg: last
+
+  - name: month_over_month_revenue_growth
+    label: Month-over-Month Revenue Growth
+    description: Percentage change in net revenue compared with one month earlier.
+    type: derived
+    expr: (net_revenue - previous_month_revenue) / nullif(previous_month_revenue, 0)
+    input_metrics:
+      - name: net_revenue
+      - name: net_revenue
+        alias: previous_month_revenue
+        offset_window: 1 month
+
+  - name: session_to_purchase_rate
+    label: Session-to-Purchase Rate
+    description: Share of customer sessions followed by a purchase within seven days.
+    type: conversion
+    entity: customer
+    calculation: conversion_rate
+    base_metric: sessions
+    conversion_metric: purchases
+    window: 7 days
+
+  - name: signup_to_order_rate
+    label: Signup-to-Order Rate
+    description: Share of signups followed by a completed order within fourteen days.
+    type: conversion
+    entity: customer
+    calculation: conversion_rate
+    base_metric: customers
+    conversion_metric: completed_order_events
+    window: 14 days
