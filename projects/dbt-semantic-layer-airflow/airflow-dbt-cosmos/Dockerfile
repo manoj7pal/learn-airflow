@@ -8,3 +8,7 @@ RUN uv venv --quiet --python 3.12 /usr/local/airflow/dbt_venv \
 ENV AIRFLOW__COSMOS__PROJECT_HASH_EXCLUDED_DIRS=".venv,venv,__pycache__"
 
 RUN mkdir -p /usr/local/airflow/warehouse
+
+# `mf` in `astro dev bash` queries metrics from the warehouse the DAG builds.
+RUN chmod +x /usr/local/airflow/bin/mf
+ENV PATH="/usr/local/airflow/bin:${PATH}"

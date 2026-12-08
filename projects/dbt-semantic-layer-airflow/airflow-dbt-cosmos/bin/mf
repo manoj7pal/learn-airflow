@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs MetricFlow against the warehouse that the Airflow DAG builds.
+# Usage (inside `astro dev bash`): mf query --metrics net_revenue --group-by metric_time__month
+#
+# The dbt project is mounted read-only, and mf needs a target/ folder to write
+# the semantic manifest, so it works on a fresh copy in /tmp.
+set -e
+
+SRC=/usr/local/airflow/dbt/dbt_semantic_layer_demo
+WORK=/tmp/mf_project
+BIN=/usr/local/airflow/dbt_venv/bin
+
+rm -rf "$WORK" && mkdir -p "$WORK"
+tar -C "$SRC" --exclude=.venv --exclude=target --exclude=logs \
+    --exclude=dbt_packages --exclude='*.duckdb*' -cf - . | tar -C "$WORK" -xf -
+
+cd "$WORK"
+export DBT_PROFILES_DIR=/usr/local/airflow/dbt/profiles
+"$BIN/dbt" parse --quiet
+exec "$BIN/mf" "$@"

@@ -1,15 +1,22 @@
-# Merged by `astro dev start`. Mounts the dbt project read-only instead of
-# copying it, so Airflow always runs the current models.
-x-dbt-mount: &dbt-mount
+# Merged by `astro dev start`.
+# - Mounts the dbt project read-only instead of copying it, so Airflow always
+#   runs the current models.
+# - Puts the DuckDB warehouse on one shared volume, so every container (and
+#   `mf` in `astro dev bash`) sees the same tables, and they survive restarts.
+x-dbt-mounts: &dbt-mounts
   volumes:
     - ../dbt-semantic-layer-demo:/usr/local/airflow/dbt/dbt_semantic_layer_demo:ro
+    - warehouse:/usr/local/airflow/warehouse
 
 services:
   scheduler:
-    <<: *dbt-mount
+    <<: *dbt-mounts
   dag-processor:
-    <<: *dbt-mount
+    <<: *dbt-mounts
   api-server:
-    <<: *dbt-mount
+    <<: *dbt-mounts
   triggerer:
-    <<: *dbt-mount
+    <<: *dbt-mounts
+
+volumes:
+  warehouse:
