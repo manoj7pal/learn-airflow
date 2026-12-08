@@ -1,5 +1,7 @@
 # Learning the dbt Semantic Layer: basic to advanced
 
+Step 4 of the [learning path](../README.md#the-learning-path), together with the [Cosmos guide](../airflow-dbt-cosmos/docs/README.md).
+
 ## 1. What this project teaches
 
 An organization often calculates the same KPI differently in SQL queries, dashboards, notebooks, and applications.
@@ -44,21 +46,7 @@ CSV seeds
 time_spine_daily ---------------------------+
 ```
 
-Run the project:
-
-```powershell
-cd projects\dbt-semantic-layer-airflow\dbt-semantic-layer-demo
-uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-.\.venv\Scripts\Activate.ps1
-
-dbt seed
-dbt build
-mf validate-configs
-```
-
-These commands are for Windows PowerShell.
-On macOS or Linux, use the equivalents in the [README](README.md#quick-start-powershell), which also has the fix if PowerShell says "running scripts is disabled".
+To follow along, set up the sandbox first ([Step 1 of the learning path](../README.md#step-1-run-the-dbt-project-on-its-own-sandbox)), then run every command in this guide from the `dbt-semantic-layer-demo` folder with the venv active.
 
 `dbt build` builds and tests the physical models.
 `mf validate-configs` performs Semantic Layer parsing and semantic validation.

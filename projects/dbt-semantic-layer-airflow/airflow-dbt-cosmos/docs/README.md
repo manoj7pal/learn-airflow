@@ -1,5 +1,8 @@
 # Learning guide: Airflow + dbt with Cosmos
 
+Step 4 of the [learning path](../../README.md#the-learning-path).
+It assumes you have [run the DAG](../README.md#run-the-dag) once, so you can look at the Airflow UI while you read.
+
 ## 1. The idea in one paragraph
 
 **dbt** knows *how* to transform data (models, tests).
@@ -16,9 +19,11 @@ So instead of one big "dbt build" box, you see every model in the Airflow UI and
 | `dags/dbt_semantic_layer_demo.py` | **The DAG.** Four Cosmos config objects + one `DbtDag`. Read this first. |
 | `Dockerfile` | Builds the Airflow image and installs dbt in its own virtual env (`dbt_venv`). |
 | `requirements.txt` | Python packages for Airflow itself: just Cosmos. |
-| `dbt-requirements.txt` | Python packages for the dbt venv: dbt-core + DuckDB adapter. |
+| `dbt-requirements.txt` | Python packages for the dbt venv: dbt-core, the DuckDB adapter and MetricFlow. |
 | `dbt/profiles/profiles.yml` | How dbt connects to DuckDB *inside the container*. |
-| `docker-compose.override.yml` | **Links** your real dbt project into Airflow (no copy). |
+| `docker-compose.override.yml` | **Links** your real dbt project into Airflow (no copy) and puts the warehouse on a shared volume. |
+| `bin/mf` | Runs MetricFlow against the warehouse the DAG builds. |
+| `.astro/config.yaml` | Astro CLI settings (Postgres on port 5436). |
 
 ### Why is dbt in a separate virtual env?
 Airflow and dbt each depend on many libraries with pinned versions.
@@ -32,6 +37,11 @@ There is one copy of the dbt project, the original.
 Edit a model there and Airflow picks it up on the next DAG refresh (about 30 s).
 No restart needed.
 
+### Where does the data go?
+The same file mounts a Docker volume named `warehouse` into every Airflow container.
+The DAG writes the DuckDB file there, and `mf` in `astro dev bash` reads the same file.
+That's why the metrics you query always match the last successful run, and why the data survives `astro dev stop`.
+
 ## 3. The four Cosmos config objects
 
 | Object | Question it answers | In this project |
@@ -44,47 +54,21 @@ No restart needed.
 `DbtDag` takes these four plus normal Airflow DAG settings (`schedule`, `start_date`, `catchup`, ...).
 There is also `DbtTaskGroup`, which lets you put dbt *inside* a bigger DAG (e.g. `extract >> dbt >> notify`).
 
-## 4. What the DAG looks like
+## 4. Reading the DAG
 
-![DAG task graph](diagrams/dag-flow.excalidraw.svg)
+Open the [Graph view of your run](../README.md#run-the-dag).
+Nobody wrote those tasks by hand: Cosmos generated them from the dbt project.
 
-Task ids look like `raw_orders_seed`, `stg_orders.run`, `stg_orders.test`.
-Click any task, then **Logs**: you'll see the exact `dbt run --select ...` command Cosmos ran and dbt's normal output.
+- The 3 seeds are on the left.
+- Each model is a task group in `ref()` order: `stg_orders` feeds `fct_orders`, which feeds `fct_completed_orders`.
+- Every group holds a `run` task, then a `test` task.
+  If the test fails, nothing downstream runs.
+- Task ids look like `raw_orders_seed`, `stg_orders.run`, `stg_orders.test`.
 
 `max_active_tasks=1` makes tasks run one at a time because DuckDB is a single file that only one process can write at once.
 On Snowflake/Postgres/BigQuery you'd remove it and let models run in parallel.
 
-## 5. Run it
-
-```powershell
-cd projects/dbt-semantic-layer-airflow/airflow-dbt-cosmos
-astro dev start
-```
-
-1. Open http://localhost:8080
-2. Click **dbt_semantic_layer_demo**, then **Graph** to see the tasks.
-3. Click **Trigger** (▶) and watch the boxes turn green.
-4. Click a task, then **Logs** to see the dbt command and output.
-
-Other useful commands:
-
-```powershell
-astro dev restart   # after changing Dockerfile / requirements
-astro dev stop      # stop (keeps the warehouse)
-astro dev kill      # stop and delete everything, including the warehouse
-astro dev bash      # shell inside the Airflow container
-```
-
-Query the metrics the DAG built (inside `astro dev bash`):
-
-```bash
-mf query --metrics net_revenue,average_order_value --group-by order__sales_channel
-```
-
-This is the whole point of the project: Airflow keeps the tables fresh, and the semantic layer turns them into metrics.
-Both use the same warehouse, a DuckDB file on a shared Docker volume.
-
-## 6. Try these (best way to learn)
+## 5. Try these (best way to learn)
 
 1. **Break a model.** In `../dbt-semantic-layer-demo/models/staging/stg_orders.sql` select a column that doesn't exist.
    Trigger the DAG.
@@ -101,11 +85,16 @@ Both use the same warehouse, a DuckDB file on a shared Docker volume.
 5. **Schedule it.** Change `schedule=None` to `"@daily"`.
 6. **Use a task group.** Rewrite the DAG with `DbtTaskGroup` inside a normal `with DAG(...)` block, with an `EmptyOperator` before and after it.
 
-## 7. Troubleshooting
+## 6. Changing the setup
 
-| Problem | Fix |
-|---------|-----|
-| DAG doesn't appear / "Broken DAG" banner | `astro dev run dags list-import-errors` shows the Python error. |
-| `Could not find the dbt project` | The mount is missing: check `docker-compose.override.yml`, then `astro dev restart`. |
-| `Could not set lock on file ... .duckdb` | Something else is using the warehouse. Wait for the DAG run to finish before running `mf`, and keep `max_active_tasks=1`. |
-| Port 8080 / 5436 already in use | Stop the other Airflow project (`astro dev stop` in `learning-airflow`). |
+| You want to | Do this |
+|-------------|---------|
+| Add a Python package to Airflow | Add it to `requirements.txt`, then `astro dev restart`. |
+| Change the dbt version | Edit `dbt-requirements.txt`, then `astro dev restart`. |
+| Use a real warehouse | Replace the DuckDB profile and adapter, and remove `max_active_tasks=1`. |
+
+## Learn more
+
+- [Learning the dbt Semantic Layer](../../dbt-semantic-layer-demo/SEMANTIC_LAYER_GUIDE.md): the other half of this project.
+- [Cosmos documentation](https://astronomer.github.io/astronomer-cosmos/)
+- [dbt Semantic Layer documentation](https://docs.getdbt.com/docs/use-dbt-semantic-layer/dbt-sl)
