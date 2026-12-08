@@ -50,8 +50,8 @@ time_spine_daily ---------------------------+
 Run the project:
 
 ```powershell
-cd projects\dbt-semantic-layer-demo
-uv venv .venv
+cd projects\dbt-semantic-layer-airflow\dbt-semantic-layer-demo
+uv venv --python 3.12 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .\.venv\Scripts\Activate.ps1
 $env:DBT_PROFILES_DIR = "."

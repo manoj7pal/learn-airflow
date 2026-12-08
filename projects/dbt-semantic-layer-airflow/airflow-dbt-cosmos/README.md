@@ -42,7 +42,7 @@ there, and Airflow picks it up on the next DAG parse, about 30 seconds later.
 
 ```powershell
 git clone https://github.com/manoj7pal/learn-airflow.git
-cd learn-airflow/projects/airflow-dbt-cosmos
+cd learn-airflow/projects/dbt-semantic-layer-airflow/airflow-dbt-cosmos
 astro dev start
 ```
 

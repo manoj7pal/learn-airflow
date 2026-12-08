@@ -12,8 +12,8 @@ The full lesson is in
 This project uses the dbt v1.12+ semantic YAML specification.
 
 ```powershell
-cd projects\dbt-semantic-layer-demo
-uv venv .venv
+cd projects\dbt-semantic-layer-airflow\dbt-semantic-layer-demo
+uv venv --python 3.12 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .\.venv\Scripts\Activate.ps1
 
