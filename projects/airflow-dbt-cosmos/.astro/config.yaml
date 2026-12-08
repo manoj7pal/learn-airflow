@@ -1,0 +1,6 @@
+project:
+  name: airflow-dbt-cosmos
+
+# Different port from projects/learning-airflow (5435) so both can run at once.
+postgres:
+  port: 5436
