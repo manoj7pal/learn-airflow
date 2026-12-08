@@ -1,0 +1,8 @@
+.astro/test_dag_integrity_default.py
+.env
+airflow.db
+logs/
+__pycache__/
+*.pyc
+*.duckdb
+*.duckdb.wal

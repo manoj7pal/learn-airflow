@@ -1,0 +1,8 @@
+astro
+.git
+.env
+logs/
+**/__pycache__/
+*.duckdb
+*.duckdb.wal
+docs/

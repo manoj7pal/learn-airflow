@@ -1,0 +1,15 @@
+# Merged by `astro dev start`. Mounts the dbt project read-only instead of
+# copying it, so Airflow always runs the current models.
+x-dbt-mount: &dbt-mount
+  volumes:
+    - ../dbt-semantic-layer-demo:/usr/local/airflow/dbt/dbt_semantic_layer_demo:ro
+
+services:
+  scheduler:
+    <<: *dbt-mount
+  dag-processor:
+    <<: *dbt-mount
+  api-server:
+    <<: *dbt-mount
+  triggerer:
+    <<: *dbt-mount
