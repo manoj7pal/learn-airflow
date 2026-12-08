@@ -61,7 +61,7 @@ you'd remove it and let models run in parallel.
 ## 5. Run it
 
 ```powershell
-cd projects\airflow-dbt-cosmos
+cd projects\dbt-semantic-layer-airflow\airflow-dbt-cosmos
 astro dev start
 ```
 
