@@ -52,7 +52,7 @@ Each one ends with a link to the next.
 2. **[Orchestrate it with Airflow](airflow-dbt-cosmos/README.md)** (about 15 minutes).
    Start Airflow, run the DAG that Cosmos generates, and query the metrics it built.
 3. **[See the end goal: a metric catalog](#step-3-see-the-end-goal-a-metric-catalog)** (below, about 2 minutes).
-   Browse every metric, its definition and its lineage back to the raw data, in dbt docs.
+   Browse every metric, its definition and its lineage back to the raw data, in dbt docs, and learn how to use a metric.
 4. **Understand how it works.**
    - [Learning the dbt Semantic Layer](dbt-semantic-layer-demo/SEMANTIC_LAYER_GUIDE.md): entities, dimensions and all five metric types, from basic to advanced.
    - [Learning Airflow + dbt with Cosmos](airflow-dbt-cosmos/docs/README.md): how Cosmos turns models into tasks, with hands-on exercises.
@@ -170,5 +170,52 @@ And because it's a ratio of two sums, not an average of row values, it stays cor
 
 `dbt docs generate` prints a few warnings about the "OSI document" for cumulative and conversion metrics.
 They are expected: dbt also exports the metrics in the Open Semantic Interchange format, which can't fully express those two types yet.
+
+### Using a metric
+
+Metrics are the last layer, and they stay thin: business logic lives in the mart models, and a metric only aggregates a column.
+`net_revenue` is just `sum(recognized_net_amount)` on `fct_orders`.
+In production, dbt recommends three things:
+
+1. **Query metrics by name through the Semantic Layer.**
+   BI tools, notebooks and apps connect to dbt's Semantic Layer, through its APIs (JDBC, GraphQL, Python SDK) or integrations such as Tableau, Power BI and Google Sheets.
+   They ask for a metric with dimensions and filters, dbt writes the SQL, and every tool gets the same number.
+   Locally, `mf query` does the same thing; use it to develop and test metrics.
+2. **Publish saved queries as tables for tools that can't connect.**
+   A saved query names a common set of metrics and a grain once, and an export writes it to the warehouse after each dbt job.
+   This project defines one in [`_saved_queries.yml`](dbt-semantic-layer-demo/models/marts/_saved_queries.yml):
+
+   ```yaml
+   saved_queries:
+     - name: customer_monthly_metrics
+       query_params:
+         metrics: [net_revenue, completed_orders, gross_profit]
+         group_by:
+           - "Entity('customer')"
+           - "TimeDimension('metric_time', 'month')"
+       exports:
+         - name: customer_monthly_metrics
+           config:
+             export_as: table
+             schema: metrics
+   ```
+
+   Exports run in dbt Cloud jobs.
+   With dbt Core, you schedule the equivalent yourself, for example as an Airflow task that runs `mf query --saved-query customer_monthly_metrics` and loads the result.
+3. **Declare who uses a metric as an exposure**, so dbt docs shows which dashboards are affected before anyone changes it:
+
+   ```yaml
+   exposures:
+     - name: revenue_dashboard
+       type: dashboard
+       owner:
+         name: Analytics team
+       depends_on:
+         - metric('net_revenue')
+         - metric('average_order_value')
+   ```
+
+Avoid copying a metric's SQL into a downstream model, building models on top of metric results, and averaging a ratio column in a dashboard.
+If another model needs the same logic, reuse the mart column (`recognized_net_amount`); if a dashboard needs a ratio, give it the parts (`net_revenue`, `completed_orders`) and let it divide.
 
 **Next:** [Step 4, understand how it works](#the-learning-path).
