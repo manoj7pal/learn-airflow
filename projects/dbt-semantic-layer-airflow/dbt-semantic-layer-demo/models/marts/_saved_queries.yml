@@ -1,0 +1,13 @@
+saved_queries:
+  - name: customer_monthly_metrics
+    description: Additive order metrics per customer per month, for BI tools.
+    query_params:
+      metrics: [net_revenue, completed_orders, gross_profit]
+      group_by:
+        - "Entity('customer')"
+        - "TimeDimension('metric_time', 'month')"
+    exports:
+      - name: customer_monthly_metrics
+        config:
+          export_as: table
+          schema: metrics
